@@ -75,6 +75,17 @@ jobs:
           name: coverage
           path: ada_quality_summary/coverage/gcov-summary.txt
           if-no-files-found: ignore
+      - name: Cache GNATprove proof results
+        # check_all runs gnatprove with --memcached-server=file:obj/gnatprove-cache,
+        # which keeps every proved result there. The key changes per commit so each
+        # run saves its fresh results; restore-keys brings back the latest earlier
+        # entry, so only the checks a commit touched are proved again.
+        uses: actions/cache@v6
+        with:
+          path: ada_quality_summary/obj/gnatprove-cache
+          key: ${{ runner.os }}-gnatprove-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-gnatprove-
       - name: Run release checks
         # Required structure and schemas, toolchain, warnings-as-errors validation build,
         # test build, GNATdoc without warnings, the SPARK rules proof, the staged pin-free release, the AUnit suite, and the coverage evidence.

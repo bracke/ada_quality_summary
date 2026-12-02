@@ -156,11 +156,21 @@ begin
    end if;
    Check_Documentation;
    --  Any unproved check or GNATprove warning fails the proof of the classification and counting rules.
+   --  GNATprove speed. -j0 uses every core (gnatprove defaults to one).
+   --  Z3 goes first: it settles the nonlinear-arithmetic checks CVC5 can
+   --  spend thousands of steps on, and CVC5 still follows for the rest;
+   --  Alt-Ergo stays last, where its fast failures cost nothing.
+   --  --memcached-server=file:<dir> (no server involved) keeps every proved
+   --  result in obj/gnatprove-cache and reuses it on later runs, so after an
+   --  edit only the touched checks are proved again; CI saves and restores
+   --  that folder between runs. The path must be absolute and must exist.
+   Ada.Directories.Create_Path (Project_Tools.Files.Join (Root, "obj/gnatprove-cache"));
    Project_Tools.Release_Checks.Run
      ("SPARK rules proof", Root, Alr,
       [new String'("exec"), new String'("--"), new String'("gnatprove"), new String'("-P"),
        new String'("spark_rules.gpr"), new String'("--checks-as-errors=on"), new String'("--warnings=error"),
-       new String'("-j0")]);
+       new String'("-j0"), new String'("--prover=z3,cvc5,altergo"),
+       new String'("--memcached-server=file:" & Project_Tools.Files.Join (Root, "obj/gnatprove-cache"))]);
    declare
       No_Arguments : GNAT.OS_Lib.Argument_List (1 .. 0);
    begin
